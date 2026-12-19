@@ -258,7 +258,10 @@ std::string Optimizer::statusText() const {
         case Phase::VerifyLoad:
         case Phase::VerifyRun:
             if (!m_baselineOk) return "Checking the simulation...";
-            return fmt::format("Verifying the full run (fix {})...", m_repairs);
+            return fmt::format(
+                "Verifying the full run (fix {}, last failure at {}/{})...",
+                m_repairs, m_lastFailFrame, m_lastFrameOfMacro
+            );
         case Phase::Done:
             return "Done";
         case Phase::Failed:
@@ -535,11 +538,16 @@ void Optimizer::tick(std::function<void(float)> const& step, std::chrono::millis
                         bestPress = shifted;
                     }
                 }
-                if (pick < 0 || ++m_repairs > 400) {
+                m_lastFailFrame = deathFrame;
+                if (pick < 0 || ++m_repairs > static_cast<int>(3 * m_clicks.size()) + 50) {
                     fail("Could not make the delayed run finish the level.");
                     return;
                 }
-                m_clicks[pick].delay /= 2;
+                // First time a click is blamed, pull it halfway back. The second time,
+                // put it back where you pressed it and leave it there.
+                auto& blamed = m_clicks[pick];
+                if (++blamed.hits == 1) blamed.delay /= 2;
+                else blamed.delay = 0;
                 m_phase = Phase::VerifyLoad;
                 break;
             }
