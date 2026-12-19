@@ -43,8 +43,10 @@ namespace {
             toast("No macro to optimize", NotificationIcon::Warning);
             return;
         }
+               // "Replay" on the end screen leaves practice mode, so switch it back on.
+        if (!pl->m_isPracticeMode) pl->togglePracticeMode(true);
         if (!pl->m_isPracticeMode) {
-            toast("Turn on practice mode first", NotificationIcon::Warning);
+            toast("Could not turn on practice mode", NotificationIcon::Warning);
             return;
         }
         auto* cp = pl->createCheckpoint();
