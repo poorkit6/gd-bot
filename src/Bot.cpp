@@ -33,12 +33,14 @@ void Bot::clearSimFlags() {
 void Bot::setSchedule(std::vector<Action> sched, uint32_t startFrame) {
     m_sched = std::move(sched);
     m_idx = 0;
+    injectedCount = 0;
     while (m_idx < m_sched.size() && m_sched[m_idx].frame < startFrame) ++m_idx;
 }
 
 void Bot::inject(GJBaseGameLayer* gl, uint32_t f) {
     while (m_idx < m_sched.size() && m_sched[m_idx].frame <= f) {
         auto const a = m_sched[m_idx++];
+        ++injectedCount;
         injecting = true;
         gl->handleButton(a.down, a.button, a.p1);
         injecting = false;
@@ -516,7 +518,8 @@ void Optimizer::tick(std::function<void(float)> const& step, std::chrono::millis
                         "Either the recording is incomplete (for example, the run was not one clean pass from the start), "
                         "or loading checkpoints does not restore the whole game state in this GD version.",
                         deathFrame
-                    ) + (bot.deathInfo.empty() ? std::string() : "\nDetails: " + bot.deathInfo));
+                    ) + "\nDetails: " + (bot.deathInfo.empty() ? std::string("none") : bot.deathInfo) +
+                        fmt::format("; injected {}/{} inputs", bot.injectedCount, bot.scheduleSize()));
                     return;
                 }
 
