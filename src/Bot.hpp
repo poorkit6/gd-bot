@@ -135,6 +135,7 @@ public:
 
     bool pendingOptimize = false;
     bool injecting = false;
+    size_t injectedCount = 0; // diagnostics: actions injected since the schedule was set
 
     // Frame bookkeeping, written by the processCommands hook.
     uint32_t frame = 0;
@@ -156,6 +157,7 @@ public:
 
     // Scheduled playback.
     void setSchedule(std::vector<Action> sched, uint32_t startFrame);
+    size_t scheduleSize() const { return m_sched.size(); }
     void inject(GJBaseGameLayer* gl, uint32_t frame);
     void syncHeld(GJBaseGameLayer* gl, uint32_t frame);
     void clearSimFlags();
