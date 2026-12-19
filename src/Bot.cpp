@@ -317,6 +317,7 @@ bool Optimizer::restore(CheckpointObject* cp, uint32_t expectFrame, std::vector<
         return false;
     }
     bot.clearSimFlags();
+    bot.deathInfo.clear();
     pl->loadFromCheckpoint(cp);
     uint32_t f = pl->m_gameState.m_currentProgress;
     if (f != expectFrame) {
@@ -515,7 +516,7 @@ void Optimizer::tick(std::function<void(float)> const& step, std::chrono::millis
                         "Either the recording is incomplete (for example, the run was not one clean pass from the start), "
                         "or loading checkpoints does not restore the whole game state in this GD version.",
                         deathFrame
-                    ));
+                    ) + (bot.deathInfo.empty() ? std::string() : "\nDetails: " + bot.deathInfo));
                     return;
                 }
 
