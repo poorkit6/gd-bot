@@ -145,6 +145,11 @@ public:
     bool simDied = false;
     bool simDone = false;
     uint32_t diedFrame = 0;
+    std::string deathInfo;   // what killed the player in the simulation, for error messages
+
+    // The snapshot of the level start is taken a few frames after the reset has fully settled.
+    bool optPendingStart = false;
+    int optWait = 0;
 
     Optimizer opt;
     int levelID = 0;
