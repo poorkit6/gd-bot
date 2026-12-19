@@ -515,6 +515,14 @@ void Optimizer::tick(std::function<void(float)> const& step, std::chrono::millis
                 auto& bot = Bot::get();
                 uint32_t deathFrame = r == Run::Died ? bot.diedFrame : limit;
 
+                if (!m_baselineOk && r != Run::Died) {
+                    fail(fmt::format(
+                        "The player was still alive {} frames after your last input but never reached the end of the level "
+                        "in the simulation. Details: injected {}/{} inputs.",
+                        limit - m_lastFrameOfMacro, bot.injectedCount, bot.scheduleSize()
+                    ));
+                    return;
+                }
                 if (!m_baselineOk) {
                     fail(fmt::format(
                         "Your macro does not finish the level when replayed in the simulation (it failed around frame {}). "
