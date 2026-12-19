@@ -1,0 +1,58 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "user.late-click-bot",
+	"name": "Late Click Bot",
+	"version": "v0.1.0",
+	"developer": "user",
+	"description": "Records a practice-mode run, then re-times every click to the latest frame that still beats the level.",
+	"settings": {
+		"auto-record": {
+			"type": "bool",
+			"name": "Auto-record in practice mode",
+			"description": "Record your clicks automatically while you play in practice mode.",
+			"default": true
+		},
+		"max-delay": {
+			"type": "int",
+			"name": "Max click delay (frames)",
+			"description": "How far (in physics frames, 240 per second) a click may be pushed later than you pressed it.",
+			"default": 60,
+			"min": 1,
+			"max": 240,
+			"control": {
+				"input": true,
+				"slider": true
+			}
+		},
+		"lookahead": {
+			"type": "int",
+			"name": "Lookahead after each click (frames)",
+			"description": "How long the optimizer keeps simulating after a click before it accepts it. Higher is safer but slower.",
+			"default": 90,
+			"min": 10,
+			"max": 480,
+			"control": {
+				"input": true,
+				"slider": true
+			}
+		},
+		"budget-ms": {
+			"type": "int",
+			"name": "Optimizer time per frame (ms)",
+			"description": "How much of each rendered frame the optimizer may use. Lower keeps the screen smooth, higher finishes sooner.",
+			"default": 12,
+			"min": 2,
+			"max": 50,
+			"control": {
+				"input": true,
+				"slider": true
+			}
+		}
+	}
+}
