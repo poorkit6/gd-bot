@@ -31,6 +31,7 @@ struct Click {
     uint32_t releaseSeq = 0;
     uint32_t maxDelay = 0;
     uint32_t delay = 0;
+    int hits = 0; // how many times verification blamed this click
     bool p1 = true;
     uint8_t button = 1;
 
@@ -113,6 +114,7 @@ private:
     uint32_t m_lastFrameOfMacro = 0;
 
     int m_repairs = 0;
+    uint32_t m_lastFailFrame = 0;
     int m_trials = 0;
     uint32_t m_stall = 0;
     bool m_triedStart = false;
