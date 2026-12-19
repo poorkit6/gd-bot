@@ -109,14 +109,34 @@ class $modify(BotBaseLayer, GJBaseGameLayer) {
         uint32_t f = m_gameState.m_currentProgress;
         bot.frame = f;
 
-        if (bot.mode == Mode::Playing || bot.mode == Mode::Optimizing) {
-            bot.inject(this, f);
+        // Inputs are normally injected in processQueuedButtons, at the exact tick the game
+        // applies real clicks. This only catches anything that was somehow left behind.
+        if ((bot.mode == Mode::Playing || bot.mode == Mode::Optimizing) && f > 0) {
+            bot.inject(this, f - 1);
         }
 
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 
         bot.lastDone = f;
         bot.stepped = true;
+    }
+
+    // The game applies queued clicks here, once per physics tick. Recording and injecting at
+    // this exact point keeps both on the same clock, even when one frame runs several ticks.
+    void processQueuedButtons(float dt, bool clearInputQueue) {
+        if (!isPlayInstance(this)) {
+            GJBaseGameLayer::processQueuedButtons(dt, clearInputQueue);
+            return;
+        }
+
+        auto& bot = Bot::get();
+        uint32_t f = m_gameState.m_currentProgress;
+        bot.frame = f;
+        if (bot.mode == Mode::Playing || bot.mode == Mode::Optimizing) {
+            bot.inject(this, f);
+        }
+
+        GJBaseGameLayer::processQueuedButtons(dt, clearInputQueue);
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
@@ -132,7 +152,7 @@ class $modify(BotBaseLayer, GJBaseGameLayer) {
         }
         else if (!bot.injecting && bot.recValid && m_isPracticeMode &&
                  Mod::get()->getSettingValue<bool>("auto-record")) {
-            bot.record(bot.frame, static_cast<uint8_t>(button), down, isPlayer1);
+            bot.record(m_gameState.m_currentProgress, static_cast<uint8_t>(button), down, isPlayer1);
         }
 
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
