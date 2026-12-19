@@ -43,23 +43,19 @@ namespace {
             toast("No macro to optimize", NotificationIcon::Warning);
             return;
         }
-               // "Replay" on the end screen leaves practice mode, so switch it back on.
+        // "Replay" on the end screen leaves practice mode, so switch it back on.
         if (!pl->m_isPracticeMode) pl->togglePracticeMode(true);
         if (!pl->m_isPracticeMode) {
             toast("Could not turn on practice mode", NotificationIcon::Warning);
             return;
         }
-        auto* cp = pl->createCheckpoint();
-        if (!cp) {
-            toast("Could not take a snapshot of the level", NotificationIcon::Error);
-            return;
-        }
-        cp->retain();
-
+        // The snapshot of the level start is taken a few frames later (see update),
+        // once the reset has fully settled.
         bot.mode = Mode::Optimizing;
         bot.clearSimFlags();
         bot.mute();
-        bot.opt.start(bot.play, cp);
+        bot.optPendingStart = true;
+        bot.optWait = 3;
         showStatus(pl, "Preparing...");
     }
 
@@ -149,6 +145,23 @@ class $modify(BotBaseLayer, GJBaseGameLayer) {
             return;
         }
 
+        if (bot.optPendingStart) {
+            if (--bot.optWait > 0) return;
+            bot.optPendingStart = false;
+            auto* pl = PlayLayer::get();
+            auto* cp = pl ? pl->createCheckpoint() : nullptr;
+            if (!cp) {
+                bot.mode = Mode::Idle;
+                bot.unmute();
+                hideStatus(pl);
+                toast("Could not take a snapshot of the level", NotificationIcon::Error);
+                return;
+            }
+            cp->retain();
+            bot.opt.start(bot.play, cp);
+            return;
+        }
+
         auto budget = std::chrono::milliseconds(Mod::get()->getSettingValue<int64_t>("budget-ms"));
         bot.opt.tick([this](float step) { GJBaseGameLayer::update(step); }, budget);
 
@@ -174,6 +187,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         bot.unmute();
         bot.mode = Mode::Idle;
         bot.pendingOptimize = false;
+        bot.optPendingStart = false;
         bot.injecting = false;
         bot.rec.clear();
         bot.recValid = false;
@@ -229,9 +243,19 @@ class $modify(BotPlayLayer, PlayLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         auto& bot = Bot::get();
         if (bot.mode == Mode::Optimizing) {
+            // The game's hidden anti-cheat spike reacts to the player "teleporting",
+            // which is exactly what loading a checkpoint looks like. It is not a hazard.
+            if (object && object == m_anticheatSpike) return;
             if (!bot.simDied) {
                 bot.simDied = true;
                 bot.diedFrame = bot.frame;
+                bot.deathInfo = fmt::format(
+                    "frame {} (counter {}), {}, object {}, position ({:.0f}, {:.0f})",
+                    bot.frame, m_gameState.m_currentProgress,
+                    player == m_player2 ? "player 2" : "player 1",
+                    object ? fmt::format("id {}", object->m_objectID) : std::string("none"),
+                    player ? player->getPositionX() : 0.f, player ? player->getPositionY() : 0.f
+                );
             }
             return; // no death animation, no respawn: the optimizer reloads state itself
         }
@@ -264,6 +288,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         bot.unmute();
         bot.mode = Mode::Idle;
         bot.pendingOptimize = false;
+        bot.optPendingStart = false;
         PlayLayer::onQuit();
     }
 };
