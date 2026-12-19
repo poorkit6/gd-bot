@@ -282,6 +282,27 @@ class $modify(BotPlayLayer, PlayLayer) {
         PlayLayer::destroyPlayer(player, object);
     }
 
+    // Touching the end portal starts an animation, and the game only calls levelComplete a
+    // little later on a real-time timer. The simulation runs far faster than real time, so it
+    // has to treat the start of the animation as the finish.
+    void playEndAnimationToPos(CCPoint position) {
+        auto& bot = Bot::get();
+        if (bot.mode == Mode::Optimizing) {
+            bot.simDone = true;
+            return;
+        }
+        PlayLayer::playEndAnimationToPos(position);
+    }
+
+    void playPlatformerEndAnimationToPos(CCPoint position, bool instant) {
+        auto& bot = Bot::get();
+        if (bot.mode == Mode::Optimizing) {
+            bot.simDone = true;
+            return;
+        }
+        PlayLayer::playPlatformerEndAnimationToPos(position, instant);
+    }
+
     void levelComplete() {
         auto& bot = Bot::get();
         if (bot.mode == Mode::Optimizing) {
