@@ -136,6 +136,7 @@ public:
     bool playOptimized = false;
 
     bool pendingOptimize = false;
+    bool practiceFinish = false; // the level was just beaten in practice mode (the game switches practice off itself)
     std::string recNote; // shown on the end screen: what happened to the recording
     bool injecting = false;
     size_t injectedCount = 0; // diagnostics: actions injected since the schedule was set

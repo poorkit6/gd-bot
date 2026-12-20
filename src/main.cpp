@@ -208,6 +208,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         bot.pendingOptimize = false;
         bot.optPendingStart = false;
         bot.injecting = false;
+        bot.practiceFinish = false;
         bot.rec.clear();
         bot.recValid = true; // recording starts with the level, whenever practice mode gets switched on
         bot.levelID = level->m_levelID.value();
@@ -222,6 +223,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         uint32_t f = m_gameState.m_currentProgress;
         bot.frame = f;
 
+        bot.practiceFinish = false;
         if (bot.mode == Mode::Optimizing) return;
 
         if (bot.mode == Mode::Playing) {
@@ -306,6 +308,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         }
 
         bot.recNote.clear();
+        bot.practiceFinish = m_isPracticeMode;
         if (m_isPracticeMode) {
             if (bot.mode != Mode::Idle) {
                 bot.recNote = "the bot was busy, nothing was recorded";
@@ -424,7 +427,9 @@ class $modify(BotEndLayer, EndLevelLayer) {
         EndLevelLayer::customSetup();
 
         auto& bot = Bot::get();
-        if (!m_playLayer || !m_playLayer->m_isPracticeMode) return;
+        // The game switches practice mode off itself when the level is beaten, so ask
+        // whether this finish was in practice mode rather than looking at the mode now.
+        if (!m_playLayer || !bot.practiceFinish) return;
 
         auto winSize = CCDirector::get()->getWinSize();
 
