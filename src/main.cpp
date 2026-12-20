@@ -150,8 +150,7 @@ class $modify(BotBaseLayer, GJBaseGameLayer) {
             // While the bot is playing or optimizing it owns the controls.
             if (!bot.injecting) return;
         }
-        else if (!bot.injecting && bot.recValid && m_isPracticeMode &&
-                 Mod::get()->getSettingValue<bool>("auto-record")) {
+        else if (!bot.injecting && bot.recValid && Mod::get()->getSettingValue<bool>("auto-record")) {
             bot.record(m_gameState.m_currentProgress, static_cast<uint8_t>(button), down, isPlayer1);
         }
 
@@ -210,7 +209,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         bot.optPendingStart = false;
         bot.injecting = false;
         bot.rec.clear();
-        bot.recValid = false;
+        bot.recValid = true; // recording starts with the level, whenever practice mode gets switched on
         bot.levelID = level->m_levelID.value();
         bot.loadMacro();
         return true;
@@ -239,7 +238,7 @@ class $modify(BotPlayLayer, PlayLayer) {
         if (f == 0) {
             // A fresh attempt from the very start: begin a new recording.
             bot.rec.clear();
-            bot.recValid = m_isPracticeMode;
+            bot.recValid = true;
         }
         else if (bot.recValid) {
             // Respawned from a practice checkpoint: forget everything after it.
@@ -251,10 +250,6 @@ class $modify(BotPlayLayer, PlayLayer) {
     void togglePracticeMode(bool practice) {
         PlayLayer::togglePracticeMode(practice);
         auto& bot = Bot::get();
-        // Switching practice mode on in the middle of a run means the first part
-        // was never recorded. A restart from the beginning fixes that.
-        bot.recValid = practice && m_gameState.m_currentProgress == 0;
-        if (bot.recValid) bot.rec.clear();
         // The bot only ever plays in practice mode, so nothing it does can count
         // towards real progress or leaderboards.
         if (!practice && bot.mode == Mode::Playing) bot.mode = Mode::Idle;
