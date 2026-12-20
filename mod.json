@@ -8,7 +8,7 @@
 	},
 	"id": "user.late-click-bot",
 	"name": "Late Click Bot",
-	"version": "v0.1.3",
+	"version": "v0.1.4",
 	"developer": "user",
 	"description": "Records a practice-mode run, then re-times every click to the latest frame that still beats the level.",
 	"settings": {

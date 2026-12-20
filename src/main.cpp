@@ -309,27 +309,31 @@ class $modify(BotPlayLayer, PlayLayer) {
 
         bot.recNote.clear();
         bot.practiceFinish = m_isPracticeMode;
-        if (m_isPracticeMode) {
-            if (bot.mode != Mode::Idle) {
-                bot.recNote = "the bot was busy, nothing was recorded";
-            }
-            else if (!Mod::get()->getSettingValue<bool>("auto-record")) {
-                bot.recNote = "auto-record is turned off in the mod settings";
-            }
-            else if (!bot.recValid) {
-                bot.recNote = "the recording was interrupted";
-            }
-            else if (bot.rec.empty()) {
-                bot.recNote = "no clicks were recorded";
-            }
-            else {
-                bot.play = bot.rec;
-                bot.playOptimized = false;
-                bot.saveMacro();
-                bot.recNote = fmt::format("recorded {} inputs", bot.play.size());
-                toast(fmt::format("Bot: recorded {} inputs", bot.play.size()), NotificationIcon::Success);
-            }
+        if (bot.mode != Mode::Idle) {
+            bot.recNote = "the bot was busy, nothing was recorded";
         }
+        else if (!Mod::get()->getSettingValue<bool>("auto-record")) {
+            bot.recNote = "auto-record is turned off in the mod settings";
+        }
+        else if (!bot.recValid) {
+            bot.recNote = "the recording was interrupted";
+        }
+        else if (bot.rec.empty()) {
+            bot.recNote = "no clicks were recorded";
+        }
+        else {
+            bot.play = bot.rec;
+            bot.playOptimized = false;
+            bot.saveMacro();
+            bot.recNote = fmt::format(
+                "recorded {} inputs{}", bot.play.size(), m_isPracticeMode ? "" : " (not in practice mode)"
+            );
+        }
+        Notification::create(
+            "Bot: " + bot.recNote,
+            bot.play.empty() || bot.recNote.rfind("recorded", 0) != 0 ? NotificationIcon::Warning : NotificationIcon::Success,
+            5.f
+        )->show();
 
         PlayLayer::levelComplete();
     }
@@ -427,35 +431,23 @@ class $modify(BotEndLayer, EndLevelLayer) {
         EndLevelLayer::customSetup();
 
         auto& bot = Bot::get();
-        // The game switches practice mode off itself when the level is beaten, so ask
-        // whether this finish was in practice mode rather than looking at the mode now.
-        if (!m_playLayer || !bot.practiceFinish) return;
+        if (!m_playLayer) return;
 
         auto winSize = CCDirector::get()->getWinSize();
 
         // A line that says what the bot did with this run.
         std::string note = "Bot: " + (bot.recNote.empty() ? std::string("ready") : bot.recNote);
         auto* label = CCLabelBMFont::create(note.c_str(), "bigFont.fnt");
-        label->setScale(0.35f);
-        label->setPosition({winSize.width / 2, 12.f});
-        m_mainLayer->addChild(label, 10);
+        label->setScale(0.4f);
+        label->setPosition({winSize.width / 2, 14.f});
+        this->addChild(label, 100);
 
         if (bot.play.empty() || bot.mode != Mode::Idle) return;
 
-        auto* spr = ButtonSprite::create("Late", 60, true, "bigFont.fnt", "GJ_button_01.png", 28.f, 0.6f);
-        auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(BotEndLayer::onBotOptimize));
-        btn->setID("late-clicks-button"_spr);
-
-        if (m_sideMenu) {
-            m_sideMenu->addChild(btn);
-            m_sideMenu->updateLayout();
-        }
-        else {
-            auto* menu = CCMenu::create();
-            menu->setPosition({winSize.width / 2, 40.f});
-            menu->addChild(btn);
-            m_mainLayer->addChild(menu, 10);
-        }
+        auto* menu = CCMenu::create();
+        menu->setPosition({winSize.width / 2, 28.f});
+        menu->addChild(makeButton("Late clicks", this, menu_selector(BotEndLayer::onBotOptimize)));
+        m_mainLayer->addChild(menu, 10);
     }
 
     void onBotOptimize(CCObject* sender) {
