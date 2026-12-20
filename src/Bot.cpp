@@ -191,6 +191,7 @@ void Optimizer::start(std::vector<Action> macro, CheckpointObject* frame0) {
     m_result.clear();
     m_cur = 0;
     m_repairs = 0;
+    m_timeouts = 0;
     m_trials = 0;
     m_stall = 0;
     m_baselineOk = false;
@@ -532,6 +533,33 @@ void Optimizer::tick(std::function<void(float)> const& step, std::chrono::millis
                     ) + "\nDetails: " + (bot.deathInfo.empty() ? std::string("none") : bot.deathInfo) +
                         fmt::format("; injected {}/{} inputs", bot.injectedCount, bot.scheduleSize()));
                     return;
+                }
+
+                // Alive but never finished: blaming "the last click" cannot fix that, and every
+                // retry costs a full run. Say what the player looked like and stop after a few.
+                if (r != Run::Died) {
+                    ++m_timeouts;
+                    auto* pl = PlayLayer::get();
+                    std::string state = "no player";
+                    if (pl && pl->m_player1) {
+                        state = fmt::format(
+                            "x={:.0f} y={:.0f} of level length {:.0f}, dead flag {}, end portal {}, simDone {}",
+                            pl->m_player1->getPositionX(), pl->m_player1->getPositionY(), pl->m_levelLength,
+                            pl->m_player1->m_isDead, pl->m_endPortal ? "yes" : "no", bot.simDone
+                        );
+                    }
+                    log::warn("verify timeout #{}: {}", m_timeouts, state);
+                    if (m_timeouts >= 3) {
+                        fail(fmt::format(
+                            "The shifted run stayed alive for {} frames after the last click but never finished the level "
+                            "(this happened {} times in a row, after {} fixes). Details: {}; injected {}/{} inputs.",
+                            limit - m_lastFrameOfMacro, m_timeouts, m_repairs, state, bot.injectedCount, bot.scheduleSize()
+                        ));
+                        return;
+                    }
+                }
+                else {
+                    m_timeouts = 0;
                 }
 
                 // A delayed click broke the run. Pull the latest delayed click before the

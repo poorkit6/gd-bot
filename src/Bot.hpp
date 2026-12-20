@@ -115,6 +115,7 @@ private:
 
     int m_repairs = 0;
     uint32_t m_lastFailFrame = 0;
+    int m_timeouts = 0;
     int m_trials = 0;
     uint32_t m_stall = 0;
     bool m_triedStart = false;
