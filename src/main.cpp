@@ -305,14 +305,27 @@ class $modify(BotPlayLayer, PlayLayer) {
             return;
         }
 
-        if (bot.mode == Mode::Idle && m_isPracticeMode && bot.recValid && !bot.rec.empty()) {
-            bot.play = bot.rec;
-            bot.playOptimized = false;
-            bot.saveMacro();
-            toast(
-                fmt::format("Bot: recorded {} inputs. Pause menu or end screen -> Late clicks", bot.play.size()),
-                NotificationIcon::Success
-            );
+        bot.recNote.clear();
+        if (m_isPracticeMode) {
+            if (bot.mode != Mode::Idle) {
+                bot.recNote = "the bot was busy, nothing was recorded";
+            }
+            else if (!Mod::get()->getSettingValue<bool>("auto-record")) {
+                bot.recNote = "auto-record is turned off in the mod settings";
+            }
+            else if (!bot.recValid) {
+                bot.recNote = "the recording was interrupted";
+            }
+            else if (bot.rec.empty()) {
+                bot.recNote = "no clicks were recorded";
+            }
+            else {
+                bot.play = bot.rec;
+                bot.playOptimized = false;
+                bot.saveMacro();
+                bot.recNote = fmt::format("recorded {} inputs", bot.play.size());
+                toast(fmt::format("Bot: recorded {} inputs", bot.play.size()), NotificationIcon::Success);
+            }
         }
 
         PlayLayer::levelComplete();
@@ -411,15 +424,33 @@ class $modify(BotEndLayer, EndLevelLayer) {
         EndLevelLayer::customSetup();
 
         auto& bot = Bot::get();
-        if (!m_playLayer || !m_playLayer->m_isPracticeMode || bot.play.empty()) return;
-        if (bot.mode != Mode::Idle) return;
+        if (!m_playLayer || !m_playLayer->m_isPracticeMode) return;
 
         auto winSize = CCDirector::get()->getWinSize();
-        auto* menu = CCMenu::create();
-        menu->setID("bot-menu"_spr);
-        menu->setPosition({winSize.width / 2, 28.f});
-        menu->addChild(makeButton("Late clicks", this, menu_selector(BotEndLayer::onBotOptimize)));
-        m_mainLayer->addChild(menu, 10);
+
+        // A line that says what the bot did with this run.
+        std::string note = "Bot: " + (bot.recNote.empty() ? std::string("ready") : bot.recNote);
+        auto* label = CCLabelBMFont::create(note.c_str(), "bigFont.fnt");
+        label->setScale(0.35f);
+        label->setPosition({winSize.width / 2, 12.f});
+        m_mainLayer->addChild(label, 10);
+
+        if (bot.play.empty() || bot.mode != Mode::Idle) return;
+
+        auto* spr = ButtonSprite::create("Late", 60, true, "bigFont.fnt", "GJ_button_01.png", 28.f, 0.6f);
+        auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(BotEndLayer::onBotOptimize));
+        btn->setID("late-clicks-button"_spr);
+
+        if (m_sideMenu) {
+            m_sideMenu->addChild(btn);
+            m_sideMenu->updateLayout();
+        }
+        else {
+            auto* menu = CCMenu::create();
+            menu->setPosition({winSize.width / 2, 40.f});
+            menu->addChild(btn);
+            m_mainLayer->addChild(menu, 10);
+        }
     }
 
     void onBotOptimize(CCObject* sender) {
